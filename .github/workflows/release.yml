@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    uses: pkr-lab/.github/.github/workflows/release.yml@62d1d88661a2af78917f76fc750438be74f5be7c # v1.2.0
+    uses: pkr-lab/.github/.github/workflows/release.yml@29d33af890fab11db793797f302e42d5bf9182ff # v1.2.1
     with:
       changelog: false
       image: capulus-wiki-sync
