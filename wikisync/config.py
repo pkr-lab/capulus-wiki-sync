@@ -5,7 +5,7 @@ from typing import Self
 
 DEFAULT_MIN_PAGES = 20
 DEFAULT_RENDER_BATCH = 8
-DEFAULT_EXCLUDE = ".github/**,scripts/**,CLAUDE.md,LICENSE,CHANGELOG.md,capulus-core/archiv/**"
+DEFAULT_EXCLUDE = ".github/**,scripts/**,CLAUDE.md,LICENSE,CHANGELOG.md,capulus/capulus-core/0c000_Archiv/**"
 REQUIRED = ("WIKIJS_API_URL", "WIKIJS_API_TOKEN")
 
 

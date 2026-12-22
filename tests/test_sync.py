@@ -202,7 +202,7 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.api_url, "http://w")
         self.assertEqual(config.prefix, "docs")
         self.assertEqual(config.legacy_prefixes, ("Github/capulus-core", "x"))
-        self.assertIn("capulus-core/archiv/**", config.exclude)
+        self.assertIn("capulus/capulus-core/0c000_Archiv/**", config.exclude)
         self.assertFalse(config.dry_run)
         self.assertEqual(config.site_id, "")
         self.assertEqual(config.render_batch, 8)
