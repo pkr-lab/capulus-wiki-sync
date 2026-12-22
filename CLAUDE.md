@@ -7,7 +7,7 @@ Python-Programm (`wikisync`), das das Docs-Repo [pkr-lab-docs](https://github.co
 ## Harte Regeln
 
 - **Keine Kommentare im Code.** Gilt für Python, Dockerfile und Workflows. Einzige Ausnahme: der Versions-Kommentar `# vX.Y.Z` hinter der Commit-SHA in `uses:`-Zeilen der Workflows (Renovate und Dependabot lesen ihn). Begründungen gehören ins Doc.
-- **Doku liegt nicht in diesem Repo, sondern in [pkr-lab-docs](https://github.com/pkr-lab/pkr-lab-docs):** Betrieb und Aufbau in `capulus/capulus-core/wiki-sync.md`, Hintergründe unter `capulus/capulus-core/6-hintergruende/` (Zuordnung in `60000-uebersicht.md`). Jede Codeänderung bekommt dort einen PR. Konventionen stehen in der `CLAUDE.md` von pkr-lab-docs.
+- **Doku liegt nicht in diesem Repo, sondern in [pkr-lab-docs](https://github.com/pkr-lab/pkr-lab-docs):** Betrieb und Aufbau in `capulus/capulus-core/0b000_Projekt/0b006_WikiSync.md`, Hintergründe unter `capulus/capulus-core/09000_Hintergruende/` (Zuordnung in `09001_Uebersicht.md`). Jede Codeänderung bekommt dort einen PR. Konventionen stehen in der `CLAUDE.md` von pkr-lab-docs.
 - **Nur Standardbibliothek.** Das Image kopiert nur `wikisync/` und installiert nichts (`python:3.15-slim`, Nutzer 1000). Keine neuen Abhängigkeiten ohne Rücksprache.
 - **Niemals Tokens committen.** `WIKIJS_API_TOKEN` und `GITHUB_TOKEN` kommen nur aus der Umgebung (im Cluster als SealedSecret in capulus-core). gitleaks läuft in der CI (`.gitleaks.toml`).
 - **Der Sync löscht Seiten in Wiki.js.** Änderungen an `sync.py` und `wikijs.py` besonders sorgfältig prüfen; die Sicherung `MIN_PAGES` und `DRY_RUN` nicht aufweichen.
