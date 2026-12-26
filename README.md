@@ -1,6 +1,6 @@
 # capulus-wiki-sync
 
-Spiegelt das Docs-Repo [pkr-lab-docs](https://github.com/pkr-lab/pkr-lab-docs) in ein Wiki.js: Ordnerstruktur bleibt als Seitenbaum erhalten, relative Links und Bilder werden umgeschrieben, Übersichtsseiten entstehen automatisch, geänderte Seiten werden aktualisiert und entfernte gelöscht. Läuft als CronJob im PROD-Cluster, ausgerollt über [capulus-core](https://github.com/pkr-lab/capulus-core) (`argocd/apps/prod/wiki-docs-sync`).
+Spiegelt das Docs-Repo [pkr-lab/docs](https://github.com/pkr-lab/docs) in ein Wiki.js: Ordnerstruktur bleibt als Seitenbaum erhalten, relative Links und Bilder werden umgeschrieben, Übersichtsseiten entstehen automatisch, geänderte Seiten werden aktualisiert und entfernte gelöscht. Läuft als CronJob im PROD-Cluster, ausgerollt über [capulus-core](https://github.com/pkr-lab/capulus-core) (`argocd/apps/prod/wiki-docs-sync`).
 
 ## Quickstart
 
@@ -14,7 +14,7 @@ Mit `DRY_RUN=true` listet das Programm nur, was es anlegen, ändern oder lösche
 
 ## Dokumentation
 
-[Betrieb und Aufbau](https://github.com/pkr-lab/pkr-lab-docs/blob/main/capulus-core/wiki-sync.md) · [Releases](https://github.com/pkr-lab/pkr-lab-docs/blob/main/capulus-core/releases.md)
+[Betrieb und Aufbau](https://github.com/pkr-lab/docs/blob/main/capulus/capulus-core/0b000_Projekt/0b006_WikiSync.md) · [Releases](https://github.com/pkr-lab/docs/blob/main/capulus/capulus-core/0b000_Projekt/0b005_Releases.md)
 
 ## Lizenz
 
