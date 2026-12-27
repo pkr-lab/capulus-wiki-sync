@@ -89,7 +89,14 @@ class RequestTests(unittest.TestCase):
 
 
     def test_broken_responses_are_retried_for_get(self):
-        for failure in (http.client.RemoteDisconnected("weg"), http.client.IncompleteRead(b"x"), ConnectionResetError("weg"), RawResponse(b"<html>"), RawResponse(b"\xff")):
+        failures = (
+            http.client.RemoteDisconnected("weg"),
+            http.client.IncompleteRead(b"x"),
+            ConnectionResetError("weg"),
+            RawResponse(b"<html>"),
+            RawResponse(b"\xff"),
+        )
+        for failure in failures:
             with self.subTest(failure=failure):
                 opened = self.urlopen(failure, Response({"ok": 1}))
                 self.assertEqual(self.client.request("GET", "/x"), {"ok": 1})

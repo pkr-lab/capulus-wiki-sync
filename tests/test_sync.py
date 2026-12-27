@@ -97,7 +97,7 @@ class RunTests(unittest.TestCase):
                 client = FakeClient({"docs/old": {"title": "o", "content": "o", "description": ""}})
                 out, err = io.StringIO(), io.StringIO()
                 with redirect_stdout(out), redirect_stderr(err):
-                    code = run(self.config, fetch=lambda *args: data, client=client)
+                    code = run(self.config, fetch=lambda *args, data=data: data, client=client)
                 self.assertEqual(code, 1)
                 self.assertEqual(client.calls, [])
                 self.assertIn("[FATAL] Quelle nicht verwendbar", err.getvalue())
