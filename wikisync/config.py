@@ -60,7 +60,7 @@ class Config:
             raise ConfigError("RENDER_BATCH muss mindestens 1 sein")
         return cls(
             owner=env.get("GITHUB_OWNER", "pkr-lab"),
-            repo=env.get("GITHUB_REPO", "pkr-lab-docs"),
+            repo=env.get("GITHUB_REPO", "docs"),
             branch=env.get("GITHUB_BRANCH", "main"),
             github_token=env.get("GITHUB_TOKEN", ""),
             api_url=env["WIKIJS_API_URL"].rstrip("/"),

@@ -1,3 +1,4 @@
+import http.client
 import io
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -76,6 +77,41 @@ class RunTests(unittest.TestCase):
         config = make_config(exclude=self.config.exclude, legacy_prefixes=("Github/capulus-core",))
         execute(config, client)
         self.assertNotIn("Github/capulus-core/docs/x", client.pages)
+
+    def test_legacy_prefix_keeps_current_pages(self):
+        stale = {"title": "o", "content": "o", "description": ""}
+        for legacy in ("docs", "docs/p"):
+            with self.subTest(legacy=legacy):
+                client = FakeClient({"docs/p/weg": dict(stale)})
+                config = make_config(exclude=self.config.exclude, legacy_prefixes=(legacy,))
+                execute(config, client)
+                client.calls.clear()
+                code, _, _ = execute(config, client)
+                self.assertEqual((code, client.calls), (0, []))
+                self.assertEqual(sorted(client.pages), ["docs", "docs/p", "docs/p/sub", "docs/p/sub/a0010-x"])
+
+    def test_broken_archive_is_fatal(self):
+        archive = make_tarball(FILES)
+        for data in (b"kein archiv", b"", archive[: len(archive) // 2]):
+            with self.subTest(length=len(data)):
+                client = FakeClient({"docs/old": {"title": "o", "content": "o", "description": ""}})
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    code = run(self.config, fetch=lambda *args: data, client=client)
+                self.assertEqual(code, 1)
+                self.assertEqual(client.calls, [])
+                self.assertIn("[FATAL] Quelle nicht verwendbar", err.getvalue())
+
+    def test_incomplete_download_is_fatal(self):
+        def broken(*args):
+            raise http.client.IncompleteRead(b"x")
+
+        client = FakeClient()
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = run(self.config, fetch=broken, client=client)
+        self.assertEqual((code, client.calls), (1, []))
+        self.assertIn("[FATAL]", err.getvalue())
 
     def test_dry_run_changes_nothing(self):
         client = FakeClient({"docs/old": {"title": "o", "content": "o", "description": ""}})
@@ -201,6 +237,7 @@ class ConfigTests(unittest.TestCase):
         config = Config.from_env({"WIKIJS_API_URL": "http://w/", "WIKIJS_API_TOKEN": "t", "WIKIJS_LEGACY_PREFIXES": "Github/capulus-core, x/"})
         self.assertEqual(config.api_url, "http://w")
         self.assertEqual(config.prefix, "docs")
+        self.assertEqual((config.owner, config.repo), ("pkr-lab", "docs"))
         self.assertEqual(config.legacy_prefixes, ("Github/capulus-core", "x"))
         self.assertIn("capulus/capulus-core/0c000_Archiv/**", config.exclude)
         self.assertFalse(config.dry_run)

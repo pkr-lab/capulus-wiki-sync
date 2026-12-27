@@ -1,3 +1,4 @@
+import http.client
 import io
 import json
 import unittest
@@ -19,6 +20,11 @@ class Response:
 
     def __exit__(self, *args):
         return False
+
+
+class RawResponse(Response):
+    def __init__(self, raw):
+        self.raw = raw
 
 
 def http_error(code: int, detail: str = "nein") -> urllib.error.HTTPError:
@@ -79,6 +85,45 @@ class RequestTests(unittest.TestCase):
     def test_unreachable(self):
         self.urlopen(TimeoutError("t"), TimeoutError("t"), TimeoutError("t"))
         with self.assertRaisesRegex(WikiError, "^Wiki.js nicht erreichbar: t$"):
+            self.client.request("GET", "/x")
+
+
+    def test_broken_responses_are_retried_for_get(self):
+        for failure in (http.client.RemoteDisconnected("weg"), http.client.IncompleteRead(b"x"), ConnectionResetError("weg"), RawResponse(b"<html>"), RawResponse(b"\xff")):
+            with self.subTest(failure=failure):
+                opened = self.urlopen(failure, Response({"ok": 1}))
+                self.assertEqual(self.client.request("GET", "/x"), {"ok": 1})
+                self.assertEqual(opened.call_count, 2)
+
+    def test_broken_responses_end_as_wiki_error(self):
+        self.urlopen(*[http.client.RemoteDisconnected("weg")] * 3)
+        with self.assertRaisesRegex(WikiError, "^Wiki.js nicht erreichbar: weg$"):
+            self.client.request("GET", "/x")
+        self.urlopen(*[RawResponse(b"{")] * 3)
+        with self.assertRaisesRegex(WikiError, "^Ungültige Antwort von Wiki.js: "):
+            self.client.request("GET", "/x")
+
+    def test_post_is_never_retried(self):
+        for failure in (http.client.RemoteDisconnected("weg"), RawResponse(b"{"), TimeoutError("t"), urllib.error.URLError("weg"), http_error(502)):
+            with self.subTest(failure=failure):
+                opened = self.urlopen(failure)
+                with self.assertRaises(WikiError):
+                    self.client.request("POST", "/x", {})
+                self.assertEqual(opened.call_count, 1)
+        self.sleep.assert_not_called()
+
+    def test_retried_delete_accepts_missing_page(self):
+        self.urlopen(http.client.RemoteDisconnected("weg"), http_error(404))
+        self.assertEqual(self.client.request("DELETE", "/x"), {})
+        self.urlopen(http_error(404))
+        with self.assertRaises(WikiError):
+            self.client.request("DELETE", "/x")
+
+    def test_unreadable_error_body(self):
+        error = http_error(400)
+        error.read = mock.Mock(side_effect=http.client.IncompleteRead(b""))
+        self.urlopen(error)
+        with self.assertRaisesRegex(WikiError, "^HTTP 400 von Wiki.js: Antworttext nicht lesbar$"):
             self.client.request("GET", "/x")
 
 

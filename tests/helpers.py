@@ -7,7 +7,7 @@ from wikisync.config import Config
 def make_config(**overrides) -> Config:
     values = dict(
         owner="pkr-lab",
-        repo="pkr-lab-docs",
+        repo="docs",
         branch="main",
         github_token="",
         api_url="http://wiki",
@@ -30,7 +30,7 @@ def make_tarball(files: dict[str, str]) -> bytes:
     with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
         for name, content in files.items():
             data = content.encode("utf-8")
-            info = tarfile.TarInfo(f"pkr-lab-pkr-lab-docs-abc123/{name}")
+            info = tarfile.TarInfo(f"pkr-lab-docs-abc123/{name}")
             info.size = len(data)
             archive.addfile(info, io.BytesIO(data))
     return buffer.getvalue()
