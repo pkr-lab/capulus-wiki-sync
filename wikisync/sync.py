@@ -1,4 +1,7 @@
+import http.client
 import sys
+import tarfile
+import zlib
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -125,8 +128,7 @@ def stale_pages(config: Config, existing: dict[str, Existing], pages: dict[str, 
     return sorted(
         (path, known.id)
         for path, known in existing.items()
-        if (under(path, config.prefix) and path not in pages)
-        or any(under(path, legacy) for legacy in config.legacy_prefixes)
+        if path not in pages and any(under(path, root) for root in (config.prefix, *config.legacy_prefixes))
     )
 
 
@@ -147,7 +149,7 @@ def run(config: Config, fetch: Callable[[str, str, str, str], bytes] = fetch_tar
         data = fetch(config.owner, config.repo, config.branch, config.github_token)
         tree = read_tree(data, config.exclude)
         pages = build_pages(config, tree)
-    except (OSError, ValueError, CollisionError) as error:
+    except (OSError, EOFError, ValueError, http.client.HTTPException, tarfile.TarError, zlib.error, CollisionError) as error:
         print(f"[FATAL] Quelle nicht verwendbar: {error}", file=sys.stderr)
         return 1
     print(f"[INFO] {len(tree.markdown)} Markdown-Dateien aus {config.owner}/{config.repo}@{config.branch}, {len(pages)} Wiki-Seiten")

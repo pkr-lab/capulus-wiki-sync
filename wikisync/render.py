@@ -1,20 +1,22 @@
 import posixpath
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
+from typing import Literal
 
 from .config import Config
 from .source import Tree
 
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp")
-FENCE = re.compile(r"^\s{0,3}(```|~~~)")
+FENCE = re.compile(r"^\s{0,3}(`{3,}|~{3,})(.*)$")
 CODE_SPAN = re.compile(r"(`+[^`]*`+)")
 MD_LINK = re.compile(r"(!?\[[^\]]*\]\()([^)\s]+)((?:\s+\"[^\"]*\")?\))")
 HTML_ATTR = re.compile(r"(\b(?:src|href)=\")([^\"]+)(\")")
 NUMBERED = re.compile(r"^([0-9a-f]{5})[-_.]")
 SEGMENT = re.compile(r"[\W_]+")
-MERMAID_OPEN = re.compile(r"^(`{3,}|~{3,})\s*mermaid\s*$")
 URL_SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+LineKind = Literal["text", "open", "code", "close"]
 
 
 class CollisionError(Exception):
@@ -32,22 +34,34 @@ def segment(name: str) -> str:
     return SEGMENT.sub("-", unicodedata.normalize("NFC", name).lower()).strip("-") or "seite"
 
 
+def fence_lines(lines: list[str]) -> Iterator[tuple[str, LineKind, str]]:
+    fence: str | None = None
+    for line in lines:
+        match = FENCE.match(line)
+        if fence is None:
+            if match and not (match.group(1).startswith("`") and "`" in match.group(2)):
+                fence = match.group(1)
+                yield line, "open", match.group(2).strip()
+            else:
+                yield line, "text", ""
+        elif match and match.group(1).startswith(fence) and not match.group(2).strip():
+            fence = None
+            yield line, "close", ""
+        else:
+            yield line, "code", ""
+
+
 def wrap_diagrams(text: str) -> str:
     lines = []
-    fence: str | None = None
-    for line in text.split("\n"):
-        if fence is None:
-            opening = MERMAID_OPEN.match(line)
-            if opening:
-                fence = opening.group(1)
-                lines += ["::block-diagram", line]
-                continue
-            lines.append(line)
-            continue
+    diagram = False
+    for line, kind, info in fence_lines(text.split("\n")):
+        if kind == "open" and info == "mermaid" and not line[0].isspace():
+            diagram = True
+            lines.append("::block-diagram")
         lines.append(line)
-        if line.rstrip() == fence:
+        if kind == "close" and diagram:
+            diagram = False
             lines.append("::")
-            fence = None
     return "\n".join(lines)
 
 
@@ -69,12 +83,8 @@ def wiki_url(config: Config, path: str) -> str:
 
 
 def first_heading(text: str) -> str | None:
-    fenced = False
-    for line in text.splitlines():
-        if FENCE.match(line):
-            fenced = not fenced
-            continue
-        if not fenced and line.startswith("# "):
+    for line, kind, _ in fence_lines(text.splitlines()):
+        if kind == "text" and line.startswith("# "):
             return line[2:].strip()
     return None
 
@@ -145,17 +155,9 @@ def rewrite_line(config: Config, tree: Tree, source: str, line: str) -> str:
 
 
 def rewrite_links(config: Config, tree: Tree, source: str, text: str) -> str:
-    fenced = False
-    lines = []
-    for line in text.split("\n"):
-        if FENCE.match(line):
-            fenced = not fenced
-            lines.append(line)
-        elif fenced:
-            lines.append(line)
-        else:
-            lines.append(rewrite_line(config, tree, source, line))
-    return "\n".join(lines)
+    return "\n".join(
+        rewrite_line(config, tree, source, line) if kind == "text" else line for line, kind, _ in fence_lines(text.split("\n"))
+    )
 
 
 def children(tree: Tree, directory: str) -> tuple[list[str], list[str]]:

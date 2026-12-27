@@ -1,3 +1,4 @@
+import http.client
 import json
 import time
 import urllib.error
@@ -10,6 +11,7 @@ PAGE_SIZE = 1000
 TREE_DEPTH = 10
 REQUEST_TIMEOUT = 30
 RETRY_BACKOFF_SECONDS = 2
+IDEMPOTENT_METHODS = frozenset({"GET", "PATCH", "DELETE"})
 
 
 class WikiError(Exception):
@@ -23,6 +25,13 @@ class RenderLimitError(WikiError):
 @dataclass(frozen=True)
 class Existing:
     id: str
+
+
+def error_detail(error: urllib.error.HTTPError) -> str:
+    try:
+        return error.read().decode(errors="replace")
+    except (OSError, http.client.HTTPException):
+        return "Antworttext nicht lesbar"
 
 
 class WikiClient:
@@ -43,21 +52,26 @@ class WikiClient:
             headers["Authorization"] = f"Bearer {self.token}"
         request = urllib.request.Request(f"{self.base}{path}", data=data, headers=headers, method=method)
         last: Exception | None = None
-        for attempt in range(self.retries + 1):
+        retries = self.retries if method in IDEMPOTENT_METHODS else 0
+        for attempt in range(retries + 1):
             try:
                 with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT) as response:
                     raw = response.read()
                 return json.loads(raw) if raw else {}
             except urllib.error.HTTPError as error:
-                message = f"HTTP {error.code} von Wiki.js: {error.read().decode(errors='replace')}"
+                if method == "DELETE" and error.code == 404 and attempt > 0:
+                    return {}
+                message = f"HTTP {error.code} von Wiki.js: {error_detail(error)}"
                 if error.code == 429:
                     raise RenderLimitError(message) from error
                 if error.code < 500:
                     raise WikiError(message) from error
                 last = WikiError(message)
-            except (urllib.error.URLError, TimeoutError) as error:
+            except (OSError, http.client.HTTPException) as error:
                 last = WikiError(f"Wiki.js nicht erreichbar: {error}")
-            if attempt < self.retries:
+            except ValueError as error:
+                last = WikiError(f"Ungültige Antwort von Wiki.js: {error}")
+            if attempt < retries:
                 time.sleep(RETRY_BACKOFF_SECONDS * (attempt + 1))
         raise last or WikiError("Wiki.js nicht erreichbar")
 

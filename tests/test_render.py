@@ -48,6 +48,37 @@ class DiagramTests(unittest.TestCase):
         self.assertEqual(wrap_diagrams(text).count("::block-diagram"), 2)
 
 
+class FenceTests(unittest.TestCase):
+    def setUp(self):
+        self.config = make_config()
+        self.tree = Tree.of({"a.md": "x", "b.md": "y"})
+
+    def rewrite(self, text):
+        return rewrite_links(self.config, self.tree, "a.md", text)
+
+    def test_four_backticks_keep_inner_fences_as_code(self):
+        text = "````md\n```\n[x](b.md)\n```\n[y](b.md)\n````\n[z](b.md)"
+        self.assertEqual(self.rewrite(text), "````md\n```\n[x](b.md)\n```\n[y](b.md)\n````\n[z](/en/docs/b)")
+
+    def test_other_fence_character_does_not_close(self):
+        text = "```\n~~~\n[x](b.md)\n```\n[y](b.md)"
+        self.assertEqual(self.rewrite(text), "```\n~~~\n[x](b.md)\n```\n[y](/en/docs/b)")
+
+    def test_fence_with_info_does_not_close(self):
+        text = "```\n```bash\n[x](b.md)\n```"
+        self.assertEqual(self.rewrite(text), text)
+
+    def test_inline_triple_backticks_are_no_fence(self):
+        self.assertEqual(self.rewrite("```x``` text\n[y](b.md)"), "```x``` text\n[y](/en/docs/b)")
+
+    def test_heading_inside_four_backticks_is_ignored(self):
+        self.assertEqual(page_title("x.md", "````\n```\n# nicht\n```\n````\n# echt\n"), "echt")
+
+    def test_mermaid_example_inside_four_backticks_is_not_wrapped(self):
+        text = "````md\n```mermaid\na\n```\n````\n"
+        self.assertEqual(wrap_diagrams(text), text)
+
+
 class LinkTests(unittest.TestCase):
     def setUp(self):
         self.config = make_config()
@@ -72,13 +103,13 @@ class LinkTests(unittest.TestCase):
         self.assertEqual(self.rewrite("[x](../a/)"), "[x](/en/docs/p/a)")
 
     def test_image_and_file(self):
-        self.assertEqual(self.rewrite("![i](../pics/menu.png)"), "![i](https://raw.githubusercontent.com/pkr-lab/pkr-lab-docs/main/p/pics/menu.png)")
-        self.assertEqual(self.rewrite("[d](../data.json)"), "[d](https://github.com/pkr-lab/pkr-lab-docs/blob/main/p/data.json)")
+        self.assertEqual(self.rewrite("![i](../pics/menu.png)"), "![i](https://raw.githubusercontent.com/pkr-lab/docs/main/p/pics/menu.png)")
+        self.assertEqual(self.rewrite("[d](../data.json)"), "[d](https://github.com/pkr-lab/docs/blob/main/p/data.json)")
 
     def test_html_attributes(self):
         self.assertEqual(
             self.rewrite('<img src="../pics/menu.png" alt="m">'),
-            '<img src="https://raw.githubusercontent.com/pkr-lab/pkr-lab-docs/main/p/pics/menu.png" alt="m">',
+            '<img src="https://raw.githubusercontent.com/pkr-lab/docs/main/p/pics/menu.png" alt="m">',
         )
 
     def test_untouched(self):
@@ -106,7 +137,7 @@ class BuildTests(unittest.TestCase):
         self.assertIn("[One](/en/docs/p/a/one)", generated.content)
         self.assertIn("automatisch", generated.content)
         self.assertEqual(generated.description, "Automatisch erzeugte Übersicht")
-        self.assertEqual(pages["docs/p/a/one"].description, "Quelle: pkr-lab/pkr-lab-docs/p/a/one.md")
+        self.assertEqual(pages["docs/p/a/one"].description, "Quelle: pkr-lab/docs/p/a/one.md")
 
     def test_root_overview_generated_without_readme(self):
         pages = build_pages(make_config(), Tree.of({"p/index.md": "# P"}))
