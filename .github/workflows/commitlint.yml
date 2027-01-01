@@ -9,4 +9,4 @@ permissions:
 
 jobs:
   commitlint:
-    uses: pkr-lab/.github/.github/workflows/commitlint.yml@29d33af890fab11db793797f302e42d5bf9182ff # v1.2.1
+    uses: pkr-lab/.github/.github/workflows/commitlint.yml@3da0ca8024bd3ee87bfc0a03db089170d8ed531c # v1.4.0
