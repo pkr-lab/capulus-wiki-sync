@@ -14,4 +14,4 @@ permissions:
 
 jobs:
   docs-links:
-    uses: pkr-lab/.github/.github/workflows/docs-links.yml@9ffc4763e9ba4e1f05e466859ee1eff2509ee909 # v1.3.0
+    uses: pkr-lab/.github/.github/workflows/docs-links.yml@3da0ca8024bd3ee87bfc0a03db089170d8ed531c # v1.4.0
